@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+/* ------------------------------------------------------------------
+   FoodLoop design tokens (Tailwind v4: tokens live in CSS, not JS).
+   Every token below becomes a utility, e.g. bg-forest, text-ink,
+   font-display, rounded-card, shadow-lift.
+------------------------------------------------------------------- */
+@theme {
+  /* Brand palette (from the brief) */
+  --color-forest: #174b35;
+  --color-fresh: #6faf78;
+  --color-ivory: #f8f7f1;
+  --color-ink: #1c2922;
+  --color-citrus: #f2a65a;
+
+  /* Derived neutrals (tints/shades of the brand colours) */
+  --color-forest-deep: #0f3827;
+  --color-sand: #eeebdd;
+
+  /* Type */
+  --font-display: "Instrument Serif", ui-serif, Georgia, "Times New Roman", serif;
+  --font-sans: "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  /* Shape and depth: deliberately a small scale, not one radius for everything */
+  --radius-card: 1.25rem;
+  --radius-panel: 2rem;
+  --shadow-lift: 0 18px 40px -22px rgb(23 75 53 / 0.35);
+  --shadow-ticket: 0 24px 48px -20px rgb(15 56 39 / 0.45);
+
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    scroll-behavior: auto;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    background-color: var(--color-ivory);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Visible keyboard focus everywhere; flips to ivory on dark surfaces. */
+  :focus-visible {
+    outline: 2px solid var(--color-forest);
+    outline-offset: 3px;
+  }
+  [data-surface="dark"] :focus-visible {
+    outline-color: var(--color-ivory);
+  }
+
+  ::selection {
+    background-color: var(--color-fresh);
+    color: var(--color-forest-deep);
+  }
+}
