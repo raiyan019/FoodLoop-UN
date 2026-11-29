@@ -85,3 +85,48 @@ update public.profiles set role = 'admin' where email = 'you@example.com';
 - Exact addresses live in `donation_private_details`, readable only by the donor and a receiver whose request is **approved**.
 - Notifications and impact records are written by backend code only, which arrives in a later phase. Browsers can only read them.
 - The `public_donor_profiles` view is intentionally "security definer" (Supabase's linter may flag it). It exposes only donor name and organisation, never email or phone.
+
+---
+
+# Phase 2: real donation listings
+
+| File | What it is | When to run it |
+| --- | --- | --- |
+| `migrations/20261129000000_phase2_listings.sql` | Photo storage bucket + security policies, the photo-link guard, and the `create_donation` / `update_donation` functions | Once, **after** the Phase 1 migration |
+| `tests/phase2_verification.sql` | Tests the Phase 2 rules with throw-away users, then deletes them | After the Phase 2 migration |
+
+## What needs manual setup
+
+**Nothing in the dashboard, if the migration succeeds.** It creates the storage bucket itself. Do this:
+
+1. SQL Editor -> New query -> paste `migrations/20261129000000_phase2_listings.sql` -> **Run**. Expect "Success. No rows returned."
+2. Open **Storage** in the sidebar. You should see a bucket named **`food-images`** marked *Public*. Click it, then the settings (gear) icon: file size limit **5 MB**, allowed MIME types **image/jpeg, image/png, image/webp**.
+3. Run `tests/phase2_verification.sql` the same way. Every row should say **PASS** (failures sort to the top).
+
+### Only if step 1 fails on the bucket line (permissions)
+
+Create the bucket by hand, then run the migration again (it is safe to re-run and will add the policies):
+
+1. **Storage** -> **New bucket**.
+2. Name: `food-images`. Turn **Public bucket** ON.
+3. Expand **Additional settings** (or "Restrict file size / MIME types"): set the file size limit to **5 MB** and allowed MIME types to `image/jpeg,image/png,image/webp`.
+4. **Create bucket**, then re-run the migration.
+
+## Try it end to end
+
+You need two accounts (use two browsers, or one normal and one private window). Turn **Confirm email** OFF in Authentication -> Providers -> Email while testing so signup logs you straight in.
+
+1. Sign up as a **Donor** at `/register` (this account shares food).
+2. Go to **Donate Food**. Click **Fill with example data** and add a photo (or fill the form by hand).
+3. Click **Publish Donation**. A "Your donation is live" dialog appears.
+4. Open **Explore Food**: your donation is listed, with your photo and no "Sample listing" label. **Refresh the page**: it is still there (it is stored in the database).
+5. Click it: the details page shows your data. The exact address is **not** shown to anyone but you.
+6. Open **Dashboard**: your donation is under "Your donations" with status, quantity, created date and request count. Try **Edit** (change the title, Save) and **Cancel** (it disappears from Explore).
+7. Sign up a second account as a **Receiver**. Check Explore: they see your active donation, and on its details page there is no address and no edit controls. A cancelled donation is gone for them.
+8. Check the database: Table Editor -> `donations` (public data), `donation_private_details` (the address). Storage -> `food-images` -> a folder named after your user id holds the photo.
+
+## Notes
+
+- **Photos:** uploaded images are re-encoded in the browser before upload, which removes all hidden metadata (GPS location, camera, time) and shrinks large photos. The bucket is *public read*: anyone who has an exact photo URL can open it, but file names are random and the bucket cannot be browsed. Listings themselves are only served to signed-in members.
+- **Sample listings:** the bundled demo cards only appear (clearly labelled "Sample listing") if Supabase is not configured, the visitor is signed out, or the database has no donations yet. Real data always replaces them.
+- **Distance / "Nearest":** the database stores no location coordinates yet, so real listings show the area only and the "Nearest" sort is hidden until location support exists.
