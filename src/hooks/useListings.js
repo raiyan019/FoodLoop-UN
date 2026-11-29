@@ -20,3 +20,9 @@ export function useListings() {
 
   return { listings, loading, error: null };
 }
+
+/** One listing by id, with the same loading behaviour as the list. `listing` is null when not found. */
+export function useListing(id) {
+  const { listings: all, loading } = useListings();
+  return { listing: loading ? null : (all.find((l) => l.id === id) ?? null), loading };
+}

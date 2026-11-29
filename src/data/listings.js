@@ -32,7 +32,8 @@ const raw = [
     donor: "Marlow & Rye Bakery",
     donorType: "Bakery",
     categoryId: "bakery",
-    quantity: "32 items",
+    quantityAmount: 32,
+    quantityUnit: "items",
     area: "Dhanmondi",
     distanceKm: 0.8,
     pickupDay: 0,
@@ -60,7 +61,8 @@ const raw = [
     donor: "Green Bowl Kitchen",
     donorType: "Restaurant",
     categoryId: "prepared",
-    quantity: "18 meals",
+    quantityAmount: 18,
+    quantityUnit: "meals",
     area: "Mohammadpur",
     distanceKm: 2.4,
     pickupDay: 0,
@@ -88,7 +90,8 @@ const raw = [
     donor: "Daily Harvest Market",
     donorType: "Grocery store",
     categoryId: "produce",
-    quantity: "12 kg",
+    quantityAmount: 12,
+    quantityUnit: "kg",
     area: "Lalmatia",
     distanceKm: 1.6,
     pickupDay: 1,
@@ -116,7 +119,8 @@ const raw = [
     donor: "Pure Dairy Corner",
     donorType: "Dairy shop",
     categoryId: "dairy",
-    quantity: "15 packs",
+    quantityAmount: 15,
+    quantityUnit: "packs",
     area: "Dhanmondi",
     distanceKm: 1.1,
     pickupDay: 0,
@@ -144,7 +148,8 @@ const raw = [
     donor: "Urban Kitchen",
     donorType: "Catering kitchen",
     categoryId: "prepared",
-    quantity: "24 meals",
+    quantityAmount: 24,
+    quantityUnit: "meals",
     area: "Mirpur",
     distanceKm: 6.2,
     pickupDay: 0,
@@ -172,7 +177,8 @@ const raw = [
     donor: "Community Grocery",
     donorType: "Grocery store",
     categoryId: "packaged",
-    quantity: "20 packs",
+    quantityAmount: 20,
+    quantityUnit: "packs",
     area: "Mohammadpur",
     distanceKm: 2.8,
     pickupDay: 1,
@@ -196,7 +202,11 @@ const raw = [
   },
 ];
 
-export const listings = raw.map((item) => ({ ...item, category: categoryLabel[item.categoryId] }));
+export const listings = raw.map((item) => ({
+  ...item,
+  category: categoryLabel[item.categoryId],
+  quantity: `${item.quantityAmount} ${item.quantityUnit}`, // display string derived from the numbers above
+}));
 
 export const areas = [...new Set(listings.map((l) => l.area))].sort();
 

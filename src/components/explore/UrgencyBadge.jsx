@@ -8,9 +8,11 @@ const meta = {
   tomorrow: { label: "Pickup tomorrow", tone: "onImage", Icon: CalendarDays },
 };
 
-/** Solid-background urgency pill, readable on top of photos. */
-export default function UrgencyBadge({ listing, className }) {
-  const { label, tone, Icon } = meta[getUrgency(listing)];
+/** Solid-background urgency pill. Default suits photos; surface="light" suits white cards. */
+export default function UrgencyBadge({ listing, className, surface = "image" }) {
+  const urgency = getUrgency(listing);
+  const { label, Icon } = meta[urgency];
+  const tone = surface === "light" && urgency === "tomorrow" ? "neutral" : meta[urgency].tone;
   return (
     <Badge tone={tone} className={className}>
       <Icon className="h-3.5 w-3.5" aria-hidden="true" />

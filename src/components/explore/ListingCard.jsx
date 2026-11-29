@@ -9,8 +9,9 @@ import UrgencyBadge from "./UrgencyBadge";
 /**
  * Explore grid card. The "View Details" button is the card's single link (stretched over the
  * whole card), and it passes the current filters along so "Back to listings" restores them.
+ * `from` overrides that (used by Similar donations so Back still leads to the Explore view).
  */
-export default function ListingCard({ listing }) {
+export default function ListingCard({ listing, from }) {
   const location = useLocation();
   const { id, title, donor, donorType, category, quantity, area, distanceKm, image, imageAlt } = listing;
 
@@ -53,7 +54,7 @@ export default function ListingCard({ listing }) {
         <div className="mt-auto pt-6">
           <Button
             to={`/donations/${id}`}
-            state={{ from: location.pathname + location.search }}
+            state={{ from: from ?? location.pathname + location.search }}
             variant="outline"
             className="w-full after:absolute after:inset-0 after:content-[''] group-hover:border-forest focus-visible:outline-none"
           >

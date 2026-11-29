@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { NavLink, Link, useLocation } from "react-router-dom";
+import { NavLink, Link, useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
 import { Menu, X } from "lucide-react";
 import { navLinks } from "@/data/site";
 import { cn } from "@/lib/cn";
+import { useAuth } from "@/hooks/useAuth";
 import Button from "@/components/ui/Button";
 import Container from "@/components/ui/Container";
 import Logo from "@/components/ui/Logo";
@@ -33,6 +34,23 @@ export default function Navbar() {
   const [open, setOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const { pathname, hash } = useLocation();
+  const navigate = useNavigate();
+  const { status, signOut } = useAuth();
+
+  // The "Login" link becomes "Dashboard" (plus a Log out button) once someone is signed in.
+  // While the saved session is still being checked it stays in place but invisible, so the bar doesn't flicker.
+  const signedIn = status === "authenticated";
+  const checking = status === "loading";
+  const links = navLinks.map((link) =>
+    link.label === "Login" && signedIn ? { label: "Dashboard", to: "/dashboard" } : link,
+  );
+  const hiddenWhileChecking = (link) => (link.label === "Login" && checking ? "invisible" : "");
+
+  const handleSignOut = async () => {
+    setOpen(false);
+    await signOut();
+    navigate("/", { replace: true });
+  };
 
   // Close the mobile menu whenever the route changes.
   useEffect(() => {
@@ -68,11 +86,18 @@ export default function Navbar() {
 
         {/* Desktop links */}
         <ul className="hidden items-center gap-8 lg:flex">
-          {navLinks.map((link) => (
+          {links.map((link) => (
             <li key={link.label}>
-              <NavItem link={link} className={desktopLink} />
+              <NavItem link={link} className={cn(desktopLink, hiddenWhileChecking(link))} />
             </li>
           ))}
+          {signedIn && (
+            <li>
+              <button type="button" onClick={handleSignOut} className={desktopLink}>
+                Log out
+              </button>
+            </li>
+          )}
         </ul>
 
         <div className="flex items-center gap-3">
@@ -106,14 +131,24 @@ export default function Navbar() {
           >
             <Container className="pb-8 pt-4">
               <ul>
-                {navLinks.map((link) => (
+                {links.map((link) => (
                   <li key={link.label} className="border-b border-forest/10 last:border-0">
                     <NavItem
                       link={link}
-                      className="flex items-center justify-between py-4 font-display text-3xl text-forest aria-[current=page]:text-forest/60"
+                      className={cn(
+                        "flex items-center justify-between py-4 font-display text-3xl text-forest aria-[current=page]:text-forest/60",
+                        hiddenWhileChecking(link),
+                      )}
                     />
                   </li>
                 ))}
+                {signedIn && (
+                  <li className="border-b border-forest/10 last:border-0">
+                    <button type="button" onClick={handleSignOut} className="flex w-full items-center py-4 font-display text-3xl text-forest">
+                      Log out
+                    </button>
+                  </li>
+                )}
               </ul>
               <Button to="/donate" variant="accent" size="lg" className="mt-6 w-full sm:hidden">
                 Donate Surplus
