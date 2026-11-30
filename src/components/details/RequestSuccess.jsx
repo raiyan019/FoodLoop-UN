@@ -6,7 +6,7 @@ import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import RequestStatusTracker from "./RequestStatusTracker";
 
-/** Success state shown inside the request modal. Honest about being a demo. */
+/** Success state shown inside the request modal, after the request has really been saved. */
 export default function RequestSuccess({ listing, request, onClose }) {
   const headingRef = useRef(null);
 
@@ -32,13 +32,10 @@ export default function RequestSuccess({ listing, request, onClose }) {
       <p className="mx-auto mt-4 max-w-md leading-relaxed text-ink/80">
         Your request has been sent to the donor. You&apos;ll be notified when it&apos;s reviewed.
       </p>
-      <p className="mx-auto mt-3 max-w-md rounded-xl bg-citrus/20 px-4 py-3 text-sm leading-relaxed text-ink/85">
-        Demo mode: nothing was actually sent to {listing.donor}, and no notification will arrive.
-      </p>
 
       <dl className="mt-7 divide-y divide-forest/10 rounded-card border border-forest/10 bg-white px-5 text-left">
         <div className="grid gap-1 py-3.5 sm:grid-cols-[10rem_1fr] sm:gap-4">
-          <dt className="text-sm text-ink/65">Donation</dt>
+          <dt className="text-sm text-ink/65">Food</dt>
           <dd className="font-semibold text-ink">{listing.title}</dd>
         </div>
         <div className="grid gap-1 py-3.5 sm:grid-cols-[10rem_1fr] sm:gap-4">

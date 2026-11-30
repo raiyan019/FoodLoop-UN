@@ -4,7 +4,7 @@ export const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const MAX_SIZE_MB = 5;
 
 /**
- * Holds one chosen image: { url, name, size }. The preview URL is a blob: URL that only exists
+ * Holds one chosen image: { url, name, size, file }. `file` is what gets uploaded; The preview URL is a blob: URL that only exists
  * in this browser tab, and it is revoked whenever the image is replaced, removed or the page closes.
  */
 export function useImageUpload() {
@@ -32,7 +32,7 @@ export function useImageUpload() {
     revoke();
     urlRef.current = URL.createObjectURL(file);
     setError("");
-    setImage({ url: urlRef.current, name: file.name, size: file.size });
+    setImage({ url: urlRef.current, name: file.name, size: file.size, file });
   }, []);
 
   const remove = useCallback(() => {

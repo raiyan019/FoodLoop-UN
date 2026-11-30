@@ -16,17 +16,27 @@ export function formatTime(time) {
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${suffix}`;
 }
 
-/** "Today, 6:30 PM" */
-export const formatPickup = (listing) =>
-  `${listing.pickupDay === 0 ? "Today" : "Tomorrow"}, ${formatTime(listing.pickupTime)}`;
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "Today, 6:30 PM" / "Tomorrow, 10:00 AM" / "Sat, 5 Dec, 6:30 PM" (any other day, needs `pickupAt`) */
+export function formatPickup(listing) {
+  const time = formatTime(listing.pickupTime);
+  if (listing.pickupDay === 0) return `Today, ${time}`;
+  if (listing.pickupDay === 1 || !listing.pickupAt) return `Tomorrow, ${time}`;
+  const d = new Date(listing.pickupAt);
+  return `${WEEKDAYS[d.getDay()]}, ${d.getDate()} ${MONTHS[d.getMonth()]}, ${time}`;
+}
 
 /**
  * Urgency is derived from the pickup deadline so labels can never disagree with it:
+ * - later:    pickup is two or more days away (real listings can be scheduled ahead)
  * - tomorrow: pickup is the next day
  * - high:     today, at 5:00 PM or earlier
  * - today:    today, later than 5:00 PM
  */
 export function getUrgency(listing) {
+  if (listing.pickupDay > 1) return "later";
   if (listing.pickupDay > 0) return "tomorrow";
   return pickupOrder(listing) <= 17 * 60 ? "high" : "today";
 }

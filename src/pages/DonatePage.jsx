@@ -1,10 +1,15 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { motion, useReducedMotion } from "framer-motion";
-import { CircleAlert, Eye, Pencil } from "lucide-react";
+import { CircleAlert, Eye, LoaderCircle, Pencil } from "lucide-react";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useImageUpload } from "@/hooks/useImageUpload";
+import { useAuth } from "@/hooks/useAuth";
+import { invalidateListingsCache } from "@/hooks/useListings";
+import { createDonation } from "@/services/donationService";
+import { clearDraft, loadDraft, saveDraft } from "@/lib/donateDraft";
 import { areas } from "@/data/listings";
-import { donateCategories, units } from "@/data/donateOptions";
+import { donateCategories, receiverPreferences, units } from "@/data/donateOptions";
 import {
   FIELD_ORDER,
   LIMITS,
@@ -16,7 +21,9 @@ import {
 } from "@/lib/donationUtils";
 import Button from "@/components/ui/Button";
 import Container from "@/components/ui/Container";
+import FormAlert from "@/components/auth/FormAlert";
 import AiDescriptionAssistant from "@/components/donate/AiDescriptionAssistant";
+import DonateAccountNotice from "@/components/donate/DonateAccountNotice";
 import DonationPreview from "@/components/donate/DonationPreview";
 import { SelectInput, TextAreaField, TextField } from "@/components/donate/FormControls";
 import FormSection from "@/components/donate/FormSection";
@@ -32,7 +39,17 @@ export default function DonatePage() {
   const reduce = useReducedMotion();
   const upload = useImageUpload();
 
-  const [values, setValues] = useState(emptyDonation);
+  const navigate = useNavigate();
+  const { status, user, profile } = useAuth();
+  // A draft saved just before going to log in is restored once, then removed.
+  const [values, setValues] = useState(() => loadDraft(window.sessionStorage, emptyDonation()) ?? emptyDonation());
+  useEffect(() => {
+    clearDraft(window.sessionStorage);
+  }, []);
+  const [publishing, setPublishing] = useState(false);
+  const [publishError, setPublishError] = useState("");
+  const [publishedId, setPublishedId] = useState(null);
+  const publishingRef = useRef(false); // blocks double submits even before React re-renders the disabled button
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -50,8 +67,17 @@ export default function DonatePage() {
     markTouched("confirm");
   };
 
-  const handleSubmit = (e) => {
+  const canPublish = status === "authenticated" && profile?.role === "donor";
+
+  // Keeps what has been typed while the visitor logs in or signs up, then brings them back here.
+  const goTo = (path) => {
+    saveDraft(values, window.sessionStorage);
+    navigate(path, { state: { from: "/donate" } });
+  };
+
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (publishingRef.current) return;
     setSubmitted(true);
     const first = FIELD_ORDER.find((name) => errors[name]);
     if (first) {
@@ -61,7 +87,31 @@ export default function DonatePage() {
         ?.focus();
       return;
     }
-    setModalOpen(true);
+
+    setPublishError("");
+    if (status === "loading") return setPublishError("We're still checking your account. Please try again in a moment.");
+    if (status === "unconfigured") return setPublishError("Publishing isn't available right now.");
+    if (!user) return goTo("/login");
+    if (!canPublish) {
+      return setPublishError(
+        profile?.role
+          ? "Only donor accounts can share food. Create a donor account to publish."
+          : "We couldn't check your account. Please refresh the page and try again.",
+      );
+    }
+
+    publishingRef.current = true;
+    setPublishing(true);
+    const result = await createDonation({ values, imageFile: upload.image?.file, userId: user.id });
+    if (result.ok) {
+      invalidateListingsCache(); // so Explore shows the new donation straight away
+      setPublishedId(result.id);
+      setModalOpen(true);
+    } else {
+      setPublishError(result.message);
+    }
+    publishingRef.current = false;
+    setPublishing(false);
   };
 
   const reset = () => {
@@ -69,6 +119,8 @@ export default function DonatePage() {
     setTouched({});
     setSubmitted(false);
     setModalOpen(false);
+    setPublishedId(null);
+    setPublishError("");
     upload.remove();
     setFormKey((k) => k + 1);
     window.scrollTo({ top: 0 });
@@ -90,6 +142,8 @@ export default function DonatePage() {
       storage: "room",
       instructions: "Ring the bell at the side door and ask for the FoodLoop bag.",
       allergens: "Contains gluten, milk and eggs.",
+      privateInstructions: "Use the side gate. The bakery is the green door on your left.",
+      receiverPreference: "anyone",
       confirm: { suitable: true, accurate: true, allergens: true },
     });
     setTouched({});
@@ -147,6 +201,7 @@ export default function DonatePage() {
       <Container className="pb-24 md:pb-32">
         <div className="grid items-start gap-10 lg:grid-cols-12 lg:gap-12">
           <form key={formKey} noValidate onSubmit={handleSubmit} className="space-y-6 lg:col-span-7" aria-label="Donation form">
+            <DonateAccountNotice status={status} role={profile?.role} onGoTo={goTo} />
             <FormSection number={1} title="Food details" description="What are you sharing?">
               <div className="grid gap-5 sm:grid-cols-2">
                 <TextField
@@ -268,7 +323,24 @@ export default function DonatePage() {
                   label="Additional pickup instructions"
                   rows={3}
                   maxLength={LIMITS.instructions}
+                  hint="Shown on the public listing, so please don't include your exact address."
                   placeholder="e.g. Ring the bell at the side door and ask for the FoodLoop bag."
+                  className="sm:col-span-2"
+                />
+                <TextAreaField
+                  {...fieldProps("privateInstructions")}
+                  label="Private pickup notes"
+                  rows={2}
+                  maxLength={LIMITS.privateInstructions}
+                  hint="Only shown to someone whose request you approve, such as a gate code or which door to use."
+                  placeholder="e.g. Use the side gate. The bakery is the green door on the left."
+                  className="sm:col-span-2"
+                />
+                <SelectInput
+                  {...fieldProps("receiverPreference")}
+                  label="Who can request this?"
+                  required
+                  options={receiverPreferences}
                   className="sm:col-span-2"
                 />
               </div>
@@ -298,11 +370,22 @@ export default function DonatePage() {
                   Please fix {errorCount} {errorCount === 1 ? "field" : "fields"} marked above, then publish again.
                 </p>
               )}
-              <Button type="submit" variant="accent" size="lg" className="w-full sm:w-auto">
-                Publish Donation
+              {publishError && <FormAlert className="mb-5">{publishError}</FormAlert>}
+              <Button
+                type="submit"
+                variant="accent"
+                size="lg"
+                disabled={publishing}
+                aria-busy={publishing}
+                className="w-full disabled:cursor-not-allowed disabled:opacity-70 sm:w-auto"
+              >
+                {publishing && <LoaderCircle className="h-5 w-5 motion-safe:animate-spin" aria-hidden="true" />}
+                {publishing ? "Publishing…" : "Publish Donation"}
               </Button>
               <p className="mt-4 text-sm leading-relaxed text-ink/65">
-                Demo: nothing is saved or published yet. You will see a summary to review first.
+                {canPublish
+                  ? "Your donation will be listed on Explore Food for signed-in members. Your exact address stays private."
+                  : "You'll need a donor account to publish. Nothing is saved until you do."}
               </p>
             </div>
           </form>
@@ -317,7 +400,7 @@ export default function DonatePage() {
         </div>
       </Container>
 
-      <SuccessModal open={modalOpen} values={values} onEdit={() => setModalOpen(false)} onReset={reset} />
+      <SuccessModal open={modalOpen} values={values} donationId={publishedId} onClose={reset} onReset={reset} />
     </>
   );
 }

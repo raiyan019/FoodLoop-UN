@@ -1,11 +1,14 @@
+import { listings as sampleListings } from "@/data/listings";
 import { useListings } from "@/hooks/useListings";
 import { getSimilarListings } from "@/lib/requestUtils";
 import ListingCard from "@/components/explore/ListingCard";
 
 /** Three related listings, using the same card as Explore. Renders nothing if there are none. */
 export default function SimilarDonations({ listing, from }) {
-  const { listings } = useListings();
-  const similar = getSimilarListings(listing, listings, 3);
+  const { listings: current, source } = useListings();
+  // Never mix real and sample data in one list.
+  const pool = listing.isSample ? sampleListings : source === "live" ? current : [];
+  const similar = getSimilarListings(listing, pool, 3);
   if (similar.length === 0) return null;
 
   return (

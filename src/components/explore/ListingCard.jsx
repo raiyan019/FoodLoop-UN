@@ -23,6 +23,11 @@ export default function ListingCard({ listing, from }) {
           {category}
         </Badge>
         <UrgencyBadge listing={listing} className="absolute right-4 top-4" />
+        {listing.isSample && (
+          <span className="absolute bottom-4 left-4 rounded-full bg-ink/75 px-3 py-1 text-xs font-semibold text-ivory">
+            Sample listing
+          </span>
+        )}
       </div>
 
       <div className="flex flex-1 flex-col p-6">
@@ -40,9 +45,7 @@ export default function ListingCard({ listing, from }) {
           <div className="flex items-center gap-2.5">
             <dt className="sr-only">Location</dt>
             <MapPin className="h-4 w-4 shrink-0 text-forest" aria-hidden="true" />
-            <dd>
-              {area}, {distanceKm} km away
-            </dd>
+            <dd>{distanceKm != null ? `${area}, ${distanceKm} km away` : area}</dd>
           </div>
           <div className="flex items-center gap-2.5">
             <dt className="sr-only">Pick up by</dt>

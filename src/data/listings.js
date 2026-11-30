@@ -206,6 +206,8 @@ export const listings = raw.map((item) => ({
   ...item,
   category: categoryLabel[item.categoryId],
   quantity: `${item.quantityAmount} ${item.quantityUnit}`, // display string derived from the numbers above
+  isSample: true, // bundled demo data: only ever shown as a clearly labelled fallback
+  source: "sample",
 }));
 
 export const areas = [...new Set(listings.map((l) => l.area))].sort();

@@ -114,7 +114,7 @@ export function TextAreaField({ name, label, required, showOptional, hint, error
   );
 }
 
-export function SelectInput({ name, label, required, hint, error, value, onChange, onBlur, options, placeholder, className }) {
+export function SelectInput({ name, label, required, hint, error, value, onChange, onBlur, options, placeholder, disabled, className }) {
   return (
     <FieldShell name={name} label={label} required={required} hint={hint} error={error} className={className}>
       <div className="relative">
@@ -125,11 +125,12 @@ export function SelectInput({ name, label, required, hint, error, value, onChang
           onChange={(e) => onChange(name, e.target.value)}
           onBlur={() => onBlur(name)}
           required={required}
+          disabled={disabled}
           aria-invalid={error ? "true" : undefined}
           aria-describedby={describedBy(name, hint, error)}
-          className={cn(controlClass(error), "h-12 appearance-none pr-11", !value && "text-ink/55")}
+          className={cn(controlClass(error), "h-12 appearance-none pr-11", !value && "text-ink/55", disabled && "cursor-not-allowed bg-sand/60")}
         >
-          <option value="">{placeholder}</option>
+          {placeholder !== undefined && <option value="">{placeholder}</option>}
           {options.map((o) => (
             <option key={o.value} value={o.value} className="text-ink">
               {o.label}

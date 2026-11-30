@@ -1,11 +1,16 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { LogOut } from "lucide-react";
 import { usePageTitle } from "@/hooks/usePageTitle";
 import { useAuth } from "@/hooks/useAuth";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Container from "@/components/ui/Container";
+import FormAlert from "@/components/auth/FormAlert";
+import MyDonationsSection from "@/components/dashboard/MyDonationsSection";
+import NotificationsSection from "@/components/notifications/NotificationsSection";
+import IncomingRequestsSection from "@/components/requests/IncomingRequestsSection";
+import MyRequestsSection from "@/components/requests/MyRequestsSection";
 
 const ROLE_LABEL = { donor: "Donor", receiver: "Receiver", admin: "Admin" };
 
@@ -18,7 +23,9 @@ export default function DashboardPage() {
   usePageTitle("Dashboard");
   const { profile, signOut } = useAuth();
   const navigate = useNavigate();
+  const notice = useLocation().state?.notice; // e.g. "Your donation was updated." after saving an edit
   const [signingOut, setSigningOut] = useState(false);
+  const [donationsVersion, setDonationsVersion] = useState(0); // bumps when a request changes one of my donations
 
   const firstName = profile.full_name.split(" ")[0];
   const joined = new Date(profile.created_at).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
@@ -44,6 +51,7 @@ export default function DashboardPage() {
         <Badge tone="solid">{ROLE_LABEL[profile.role] ?? profile.role}</Badge>
       </div>
       <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink/75">You&apos;re signed in to FoodLoop.</p>
+      {notice && <FormAlert tone="success" className="mt-6 max-w-xl">{notice}</FormAlert>}
 
       <div className="mt-10 grid gap-6 lg:grid-cols-12">
         <section aria-labelledby="account-heading" className="rounded-card border border-forest/10 bg-white p-6 sm:p-8 lg:col-span-7">
@@ -65,8 +73,9 @@ export default function DashboardPage() {
             What&apos;s next
           </h2>
           <p className="mt-4 leading-relaxed text-ink/80">
-            Your account is now real. Your donations and requests will appear here once listings are connected to the
-            database, which is the next stage of the build.
+            {profile.role === "donor"
+              ? "Share surplus food from Donate Food. When someone requests it, you'll see the request below, and you decide whether to approve it."
+              : "Browse available food on Explore and request what you can collect. Your requests, and the pickup details once approved, appear below."}
           </p>
           <div className="mt-6 flex flex-wrap gap-3">
             {profile.role === "donor" && <Button to="/donate">Donate Food</Button>}
@@ -77,7 +86,17 @@ export default function DashboardPage() {
         </section>
       </div>
 
-      <Button variant="outline" onClick={handleSignOut} disabled={signingOut} className="mt-10 disabled:opacity-70">
+      <NotificationsSection />
+
+      {profile.role === "donor" && (
+        <>
+          <IncomingRequestsSection onChanged={() => setDonationsVersion((v) => v + 1)} />
+          <MyDonationsSection userId={profile.id} refreshKey={donationsVersion} />
+        </>
+      )}
+      {profile.role === "receiver" && <MyRequestsSection userId={profile.id} />}
+
+      <Button variant="outline" onClick={handleSignOut} disabled={signingOut} className="mt-14 disabled:opacity-70">
         <LogOut className="h-4 w-4" aria-hidden="true" />
         {signingOut ? "Logging out…" : "Log out"}
       </Button>

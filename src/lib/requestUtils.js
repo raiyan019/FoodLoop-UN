@@ -7,7 +7,7 @@ export const STATUS_LABEL = { pending: "Pending Approval", approved: "Approved",
 export const nextStatus = (status) => STATUS_FLOW[STATUS_FLOW.indexOf(status) + 1] ?? null;
 
 // Whole numbers for countable units; decimals only for weight.
-const allowsDecimals = (unit) => unit === "kg";
+const allowsDecimals = (unit) => ["kg", "kilograms", "litres"].includes(unit);
 
 /**
  * Rules from the brief: the requested quantity must be positive and no more than what is available.
@@ -28,6 +28,10 @@ export function validateRequest({ quantity, confirmed }, listing) {
 }
 
 export function getAvailability(listing) {
+  // Real donations carry a status. Only the donor (or someone who requested it) can ever see a non-available one.
+  if (listing.status && listing.status !== "available") {
+    return { label: listing.status.charAt(0).toUpperCase() + listing.status.slice(1), note: "Not open for requests" };
+  }
   return getUrgency(listing) === "high"
     ? { label: "Available", note: "Pickup closing soon" }
     : { label: "Available", note: "Open for requests" };

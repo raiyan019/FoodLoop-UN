@@ -7,13 +7,13 @@ export const donateCategories = [
   { id: "other", label: "Other" },
 ];
 
-export const units = [
-  { value: "meals", label: "Meals", singular: "meal" },
-  { value: "boxes", label: "Boxes", singular: "box" },
-  { value: "pieces", label: "Pieces", singular: "piece" },
-  { value: "kilograms", label: "Kilograms", singular: "kilogram" },
-  { value: "packs", label: "Packs", singular: "pack" },
-  { value: "litres", label: "Litres", singular: "litre" },
+export { units } from "./units";
+
+// Who may request a donation (stored as donations.receiver_preference).
+export const receiverPreferences = [
+  { value: "anyone", label: "Anyone" },
+  { value: "individuals", label: "Individuals only" },
+  { value: "organizations", label: "Organisations only" },
 ];
 
 export const storageOptions = [

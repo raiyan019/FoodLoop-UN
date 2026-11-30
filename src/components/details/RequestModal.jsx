@@ -1,10 +1,11 @@
 import { useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { X } from "lucide-react";
+import { LoaderCircle, X } from "lucide-react";
 import { formatPickup } from "@/lib/listingUtils";
 import { validateRequest } from "@/lib/requestUtils";
 import Button from "@/components/ui/Button";
 import Modal from "@/components/ui/Modal";
+import FormAlert from "@/components/auth/FormAlert";
 import { FieldError, TextAreaField, TextField } from "@/components/donate/FormControls";
 import RequestSuccess from "./RequestSuccess";
 
@@ -12,7 +13,8 @@ const MESSAGE_LIMIT = 300;
 
 /**
  * Request form, then the success state, inside one modal.
- * `onSubmit({ quantity, message })` must return the created request (see requestStore).
+ * `onSubmit({ quantity, message })` must return a promise of { ok, request?, message? } (see requestService).
+ * The quantity is checked here for instant feedback, and again by the database, which is what really decides.
  */
 export default function RequestModal({ open, listing, onClose, onSubmit }) {
   return (
@@ -26,6 +28,8 @@ function RequestDialogBody({ listing, onClose, onSubmit }) {
   const [values, setValues] = useState({ quantity: "1", message: "", confirmed: false });
   const [touched, setTouched] = useState({});
   const [submitted, setSubmitted] = useState(false);
+  const [sending, setSending] = useState(false);
+  const [serverError, setServerError] = useState("");
   const [sent, setSent] = useState(null);
 
   const errors = useMemo(() => validateRequest(values, listing), [values, listing]);
@@ -35,15 +39,23 @@ function RequestDialogBody({ listing, onClose, onSubmit }) {
 
   if (sent) return <RequestSuccess listing={listing} request={sent} onClose={onClose} />;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (sending) return;
     setSubmitted(true);
     const first = ["quantity", "confirmed"].find((name) => errors[name]);
     if (first) {
       document.querySelector(`[data-field="${first}"]`)?.querySelector("input")?.focus();
       return;
     }
-    setSent(onSubmit({ quantity: Number(values.quantity), message: values.message.trim() }));
+    setSending(true);
+    setServerError("");
+    const result = await onSubmit({ quantity: Number(values.quantity), message: values.message.trim() });
+    if (result.ok) setSent(result.request);
+    else {
+      setServerError(result.message);
+      setSending(false);
+    }
   };
 
   return (
@@ -56,14 +68,14 @@ function RequestDialogBody({ listing, onClose, onSubmit }) {
       className="relative max-h-[90dvh] overflow-y-auto p-6 sm:p-9"
     >
       <h2 id="request-title" className="pr-10 text-4xl leading-tight text-forest">
-        Request this donation
+        Request This Food
       </h2>
       <p className="mt-2 leading-relaxed text-ink/70">Tell the donor how much you can collect.</p>
 
       <dl className="mt-6 divide-y divide-forest/10 rounded-card border border-forest/10 bg-white px-5">
         <div className="grid gap-1 py-3.5 sm:grid-cols-[10rem_1fr] sm:gap-4">
-          <dt className="text-sm text-ink/65">Donation</dt>
-          <dd className="font-semibold text-ink">{listing.title}</dd>
+          <dt className="text-sm text-ink/65">Food</dt>
+          <dd className="font-semibold text-ink [overflow-wrap:anywhere]">{listing.title}</dd>
         </div>
         <div className="grid gap-1 py-3.5 sm:grid-cols-[10rem_1fr] sm:gap-4">
           <dt className="text-sm text-ink/65">Quantity available</dt>
@@ -100,8 +112,8 @@ function RequestDialogBody({ listing, onClose, onSubmit }) {
               className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-forest"
             />
             <span className="leading-relaxed text-ink/85">
-              <span className="font-semibold text-ink">Pickup confirmation.</span> I can collect this from{" "}
-              {listing.area} by {formatPickup(listing)}.
+              <span className="font-semibold text-ink">Pickup confirmation.</span> I can collect this from {listing.area} by{" "}
+              {formatPickup(listing)}.
             </span>
           </label>
           <FieldError id="confirmed-error" error={shown("confirmed")} />
@@ -119,15 +131,18 @@ function RequestDialogBody({ listing, onClose, onSubmit }) {
         />
       </div>
 
+      {serverError && <FormAlert className="mt-6">{serverError}</FormAlert>}
+
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-        <Button type="submit" variant="accent" size="lg" className="flex-1">
-          Confirm Request
+        <Button type="submit" variant="accent" size="lg" disabled={sending} aria-busy={sending} className="flex-1 disabled:cursor-not-allowed disabled:opacity-70">
+          {sending && <LoaderCircle className="h-5 w-5 motion-safe:animate-spin" aria-hidden="true" />}
+          {sending ? "Sending…" : "Confirm Request"}
         </Button>
-        <Button variant="outline" size="lg" onClick={onClose} className="flex-1">
+        <Button variant="outline" size="lg" onClick={onClose} disabled={sending} className="flex-1">
           Cancel
         </Button>
       </div>
-      <p className="mt-4 text-center text-sm text-ink/65">Demo: this request is not sent to the donor.</p>
+      <p className="mt-4 text-center text-sm text-ink/65">The donor decides whether to approve. You&apos;ll get a notification either way.</p>
 
       <button
         type="button"

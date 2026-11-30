@@ -6,7 +6,7 @@ export const FIELD_ORDER = [
   "area", "address", "date", "time", "storage", "confirm",
 ];
 
-export const LIMITS = { title: 80, description: 600, area: 60, address: 160, allergens: 200, instructions: 300 };
+export const LIMITS = { title: 80, description: 600, area: 60, address: 160, allergens: 200, instructions: 300, privateInstructions: 300 };
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
@@ -19,6 +19,7 @@ export const emptyDonation = () => ({
   title: "", category: "", quantity: "", unit: "", description: "",
   area: "", address: "", date: "", time: "", storage: "",
   instructions: "", allergens: "",
+  privateInstructions: "", receiverPreference: "anyone",
   confirm: { suitable: false, accurate: false, allergens: false },
 });
 

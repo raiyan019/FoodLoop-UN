@@ -5,6 +5,7 @@ import { Menu, X } from "lucide-react";
 import { navLinks } from "@/data/site";
 import { cn } from "@/lib/cn";
 import { useAuth } from "@/hooks/useAuth";
+import { useNotifications } from "@/hooks/useNotifications";
 import Button from "@/components/ui/Button";
 import Container from "@/components/ui/Container";
 import Logo from "@/components/ui/Logo";
@@ -26,6 +27,12 @@ function NavItem({ link, className }) {
   return (
     <NavLink to={link.to} end={link.end} className={className}>
       {link.label}
+      {link.badge > 0 && (
+        <span className="ml-2 inline-flex min-w-[1.25rem] items-center justify-center rounded-full bg-citrus px-1.5 text-xs font-bold leading-5 text-ink">
+          {link.badge > 9 ? "9+" : link.badge}
+          <span className="sr-only"> unread notifications</span>
+        </span>
+      )}
     </NavLink>
   );
 }
@@ -36,13 +43,14 @@ export default function Navbar() {
   const { pathname, hash } = useLocation();
   const navigate = useNavigate();
   const { status, signOut } = useAuth();
+  const { unreadCount } = useNotifications();
 
   // The "Login" link becomes "Dashboard" (plus a Log out button) once someone is signed in.
   // While the saved session is still being checked it stays in place but invisible, so the bar doesn't flicker.
   const signedIn = status === "authenticated";
   const checking = status === "loading";
   const links = navLinks.map((link) =>
-    link.label === "Login" && signedIn ? { label: "Dashboard", to: "/dashboard" } : link,
+    link.label === "Login" && signedIn ? { label: "Dashboard", to: "/dashboard", badge: unreadCount } : link,
   );
   const hiddenWhileChecking = (link) => (link.label === "Login" && checking ? "invisible" : "");
 
