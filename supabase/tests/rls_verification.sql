@@ -103,6 +103,7 @@ declare
   don1 uuid; don2 uuid; don_org uuid; don_exp uuid; req1 uuid;
   base text;
   n bigint;
+  r text;
 begin
   -- ---- test users (the signup trigger must create their profiles) ----
   insert into auth.users (id, instance_id, aud, role, email, raw_user_meta_data, created_at, updated_at) values
@@ -261,10 +262,14 @@ begin
   insert into public.notifications (user_id, title, message, type) values
     (recv_r, 'Request approved', 'Your request was approved.', 'request_approved'),
     (recv_s, 'Welcome', 'Welcome to FoodLoop.', 'system');
-  perform pg_temp.expect_rows('Notifications', 'user sees only their own notifications', recv_r, $q$select 1 from public.notifications$q$, 1);
+  -- (Phase 3 adds trigger-written notifications, so assert "only mine" and "at least one" rather than an exact count.)
+  perform pg_temp.expect_rows('Notifications', 'user sees ONLY their own notifications', recv_r, format($q$select 1 from public.notifications where user_id <> %L$q$, recv_r), 0);
+  n := pg_temp.rows_as(recv_r, $q$select 1 from public.notifications$q$);
+  perform pg_temp.expect('Notifications', 'user can see their own notifications', n >= 1, 'got ' || n);
   perform pg_temp.expect_rows('Notifications', 'user cannot read another user''s notifications', recv_r, format($q$select 1 from public.notifications where user_id = %L$q$, recv_s), 0);
   perform pg_temp.expect_rows('Notifications', 'anonymous visitors cannot read notifications', null, $q$select 1 from public.notifications$q$, -1);
-  perform pg_temp.expect_as('Notifications', 'user can mark own notification read', recv_r, format($q$update public.notifications set is_read = true where user_id = %L$q$, recv_r), 'ok:1');
+  r := pg_temp.try_as(recv_r, format($q$update public.notifications set is_read = true where user_id = %L$q$, recv_r));
+  perform pg_temp.expect('Notifications', 'user can mark their own notifications read', r like 'ok:%' and r <> 'ok:0', 'got ' || r);
   perform pg_temp.expect_as('Notifications', 'user CANNOT rewrite notification text', recv_r, format($q$update public.notifications set title = 'Hacked' where user_id = %L$q$, recv_r), 'err:42501');
   perform pg_temp.expect_as('Notifications', 'user CANNOT mark someone else''s notification', recv_r, format($q$update public.notifications set is_read = true where user_id = %L$q$, recv_s), 'ok:0');
   perform pg_temp.expect_as('Notifications', 'user CANNOT create notifications', recv_r,
