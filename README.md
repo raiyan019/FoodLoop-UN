@@ -111,4 +111,4 @@ supabase/
 
 ## License
 
-Built for a hackathon. Add a licence of your choice before publishing.
+Built for a hackathon. By Raiyan Ahmed
